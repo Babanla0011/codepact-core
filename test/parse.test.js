@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 
 import { parseContractErrors } from "../src/parse.js"
 
@@ -269,4 +270,17 @@ test("keeps unsupported suffixes unresolved while preserving out-of-range litera
 		["HexOverflow", 4294967296],
 		["SumOverflow", 4294967296],
 	])
+})
+
+test("seeded parser corpus covers tricky Rust fragments deterministically", () => {
+	const corpus = JSON.parse(readFileSync(new URL("./fixtures/corpus.json", import.meta.url), "utf8"))
+	assert.ok(corpus.length >= 20)
+	for (const fragment of corpus) {
+		assert.ok(fragment.syntax, "every corpus fragment names its syntax")
+		assert.deepEqual(
+			parseContractErrors(fragment.source, `corpus/${fragment.syntax}.rs`).map((entry) => entry.name),
+			fragment.expected ?? [],
+			fragment.syntax,
+		)
+	}
 })
